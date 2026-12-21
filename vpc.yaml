@@ -36,6 +36,27 @@ Resources:
       VpcId: !Ref myVPC
       InternetGatewayId: !Ref igwName
 
+  PublicSubnet:
+    Type: "AWS::EC2::Subnet"
+    Properties:
+      
+      CidrBlock: "String"
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-PublicSubnet"
+      VpcId: !Ref myVPC
+
+  PrivateSubnet:
+    Type: "AWS::EC2::Subnet"
+    Properties:
+      
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: "${AWS::StackName}-PrivateSubnet"
+      VpcId: !Ref myVPC
+
 Outputs:
   StackVpc:
     Description: ID of the App VPC
@@ -48,3 +69,9 @@ Outputs:
     Value: !Ref igwName
     Export:
       Name: !Sub "${AWS::StackName}-IGWID"
+
+  StackSubnet:
+    Description: ID of public subnet
+    Value: !Ref PublicSubnet
+    Export:
+      Name: !Sub "${AWS::StackName}-PublicSubnet"
