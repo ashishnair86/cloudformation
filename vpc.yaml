@@ -57,6 +57,14 @@ Resources:
           Value: "${AWS::StackName}-PrivateSubnet"
       VpcId: !Ref myVPC
 
+  RouteTable:
+    Type: "AWS::EC2::RouteTable"
+    Properties:
+      Tags:
+        - Key: Name
+          Value: "${AWS::StackName}-RT"
+      VpcId: !Ref myVPC
+
 Outputs:
   StackVpc:
     Description: ID of the App VPC
