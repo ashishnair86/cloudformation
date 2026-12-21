@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "AppVPC"
+
+Parameters:
+  EnvironmentName: 
+    Description: Environment prefix for a resource
+    Type: String
+    Default: Dev
+    AllowedValues:
+      - Dev
+      - Prod
+
+  vpcCIDR:
+    Description: CIDR for the VPC
+    Type: String
+    Default: 192.168.0.0/16
+Resources:
+  myVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref vpcCIDR
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${EnvironmentName}-AppVPC"
+  igwName:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "${EnvironmentName}-AppIGW"
+  AttachGateway:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref myVPC
+      InternetGatewayId: !Ref igwName
+
+Outputs:
+  StackVpc:
+    Description: ID of the App VPC
+    Value: !Ref myVPC
+    Export:
+      Name: !Sub "${AWS::StackName}-VPCID"
+
+  StackIGW:
+    Description: ID of the App Internet Gateway
+    Value: !Ref igwName
+    Export:
+      Name: !Sub "${AWS::StackName}-IGWID"
