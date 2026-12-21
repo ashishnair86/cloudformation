@@ -64,7 +64,12 @@ Resources:
         - Key: Name
           Value: "${AWS::StackName}-RT"
       VpcId: !Ref myVPC
-
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref igwName
 Outputs:
   StackVpc:
     Description: ID of the App VPC
