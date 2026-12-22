@@ -117,3 +117,9 @@ Outputs:
     Value: !Ref PublicSubnet
     Export:
       Name: !Sub "${AWS::StackName}-PublicSubnet"
+
+  StackPrivateSubnet:
+  Description: ID of private subnet
+  Value: !Ref PrivateSubnet
+  Export:
+    Name: !Sub "${AWS::StackName}-PrivateSubnet"
