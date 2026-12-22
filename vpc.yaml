@@ -108,7 +108,7 @@ Outputs:
 
   StackIGW:
     Description: ID of the App Internet Gateway
-    Value: !Ref igwName
+    Value: !Ref InternetGateway
     Export:
       Name: !Sub "${AWS::StackName}-IGWID"
 
@@ -119,7 +119,7 @@ Outputs:
       Name: !Sub "${AWS::StackName}-PublicSubnet"
 
   StackPrivateSubnet:
-  Description: ID of private subnet
-  Value: !Ref PrivateSubnet
-  Export:
-    Name: !Sub "${AWS::StackName}-PrivateSubnet"
+    Description: ID of private subnet
+    Value: !Ref PrivateSubnet
+    Export:
+      Name: !Sub "${AWS::StackName}-PrivateSubnet"
