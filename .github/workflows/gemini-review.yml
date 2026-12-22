@@ -37,6 +37,7 @@ jobs:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: gemini-3.5-flash-lite
           prompt: |
             You are a senior CloudFormation and Linux/AWS code reviewer.
             Read `pr_diff.txt` in the current directory (and `GEMINI.md` if it exists).
