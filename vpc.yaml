@@ -73,7 +73,7 @@ Resources:
     Properties:
       Tags:
         - Key: Name
-          Value: "${AWS::StackName}-RT"
+          Value: !Sub "${AWS::StackName}-RT"
       VpcId: !Ref myVPC
   DefaultRoute:
     Type: AWS::EC2::Route
@@ -86,11 +86,19 @@ Resources:
     Properties:
       SubnetId: !Ref PublicSubnet
       RouteTableId: !Ref RouteTable
+  PrivateRouteTable:
+    Type: "AWS::EC2::RouteTable"
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-PrivateRT"
+      VpcId: !Ref myVPC
+
   PrivateSubnetRouteTableAssociation:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
       SubnetId: !Ref PrivateSubnet
-      RouteTableId: !Ref RouteTable
+      RouteTableId: !Ref PrivateRouteTable
 Outputs:
   StackVpc:
     Description: ID of the App VPC
