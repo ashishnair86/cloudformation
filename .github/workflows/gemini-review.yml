@@ -11,7 +11,7 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 5
     permissions:
       contents: read
       issues: write
@@ -23,30 +23,30 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run Gemini PR Review
-        uses: google-github-actions/run-gemini-cli@v0
+      - name: Fetch PR diff
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr diff "${{ github.event.pull_request.number }}" > pr_diff.txt
+
+      - name: Run Gemini PR Review
+        id: gemini_review
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          GEMINI_CLI_TRUST_WORKSPACE: true
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          settings: |
-            {
-              "tools": {
-                "core": [
-                  "run_shell_command(gh pr diff)",
-                  "run_shell_command(gh pr view)",
-                  "run_shell_command(gh pr comment)",
-                  "read_file"
-                ]
-              }
-            }
           prompt: |
-            Review Pull Request #${{ github.event.pull_request.number }}.
-            1. Run `gh pr diff ${{ github.event.pull_request.number }}` to inspect the changes.
-            2. Follow any guidelines in GEMINI.md if present in the repo.
-            3. Focus on bugs, security issues, and CloudFormation/IaC best practices.
-            4. Post your concise review directly on the PR using `gh pr comment ${{ github.event.pull_request.number }} --body "..."`.
+            You are a senior CloudFormation and Linux/AWS code reviewer.
+            Read `pr_diff.txt` in the current directory (and `GEMINI.md` if it exists).
+            Do NOT run any shell commands.
+            Provide a concise Markdown code review focusing on bugs, security issues, and CloudFormation best practices.
+
+      - name: Post review comment to PR
+        if: steps.gemini_review.outputs.summary != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" --body "$REVIEW_BODY"
