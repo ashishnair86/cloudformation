@@ -14,6 +14,16 @@ Parameters:
     Description: CIDR for the VPC
     Type: String
     Default: 192.168.0.0/16
+
+  publicSubnetCIDR:
+    Description: CIDR for the public subnet
+    Type: String
+    Default: 192.168.1.0/24
+
+  privateSubnetCIDR:
+    Description: CIDR for the private subnet
+    Type: String
+    Default: 192.168.2.0/24
 Resources:
   myVPC:
     Type: AWS::EC2::VPC
@@ -24,7 +34,7 @@ Resources:
       Tags:
         - Key: Name
           Value: !Sub "${EnvironmentName}-AppVPC"
-  igwName:
+  InternetGateway:
     Type: AWS::EC2::InternetGateway
     Properties:
       Tags:
@@ -34,13 +44,13 @@ Resources:
     Type: AWS::EC2::VPCGatewayAttachment
     Properties:
       VpcId: !Ref myVPC
-      InternetGatewayId: !Ref igwName
+      InternetGatewayId: !Ref InternetGateway
 
   PublicSubnet:
     Type: "AWS::EC2::Subnet"
     Properties:
       
-      CidrBlock: "String"
+      CidrBlock: !Sub "${publicSubnetCIDR}"
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -50,11 +60,12 @@ Resources:
   PrivateSubnet:
     Type: "AWS::EC2::Subnet"
     Properties:
+      CidrBlock: !Sub "${privateSubnetCIDR}"
       
       MapPublicIpOnLaunch: false
       Tags:
         - Key: Name
-          Value: "${AWS::StackName}-PrivateSubnet"
+          Value: !Sub "${AWS::StackName}-PrivateSubnet"
       VpcId: !Ref myVPC
 
   RouteTable:
@@ -62,14 +73,32 @@ Resources:
     Properties:
       Tags:
         - Key: Name
-          Value: "${AWS::StackName}-RT"
+          Value: !Sub "${AWS::StackName}-RT"
       VpcId: !Ref myVPC
   DefaultRoute:
     Type: AWS::EC2::Route
     Properties:
       RouteTableId: !Ref RouteTable
       DestinationCidrBlock: 0.0.0.0/0
-      GatewayId: !Ref igwName
+      GatewayId: !Ref InternetGateway
+  PublicSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref RouteTable
+  PrivateRouteTable:
+    Type: "AWS::EC2::RouteTable"
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-PrivateRT"
+      VpcId: !Ref myVPC
+
+  PrivateSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnet
+      RouteTableId: !Ref PrivateRouteTable
 Outputs:
   StackVpc:
     Description: ID of the App VPC
@@ -79,7 +108,7 @@ Outputs:
 
   StackIGW:
     Description: ID of the App Internet Gateway
-    Value: !Ref igwName
+    Value: !Ref InternetGateway
     Export:
       Name: !Sub "${AWS::StackName}-IGWID"
 
@@ -88,3 +117,9 @@ Outputs:
     Value: !Ref PublicSubnet
     Export:
       Name: !Sub "${AWS::StackName}-PublicSubnet"
+
+  StackPrivateSubnet:
+    Description: ID of private subnet
+    Value: !Ref PrivateSubnet
+    Export:
+      Name: !Sub "${AWS::StackName}-PrivateSubnet"
