@@ -60,12 +60,12 @@ Resources:
   PrivateSubnet:
     Type: "AWS::EC2::Subnet"
     Properties:
-      CidrBlock: !sub "${privateSubnetCIDR}"
+      CidrBlock: !Sub "${privateSubnetCIDR}"
       
       MapPublicIpOnLaunch: false
       Tags:
         - Key: Name
-          Value: "${AWS::StackName}-PrivateSubnet"
+          Value: !Sub "${AWS::StackName}-PrivateSubnet"
       VpcId: !Ref myVPC
 
   RouteTable:
