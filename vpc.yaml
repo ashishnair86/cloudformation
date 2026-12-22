@@ -14,6 +14,17 @@ Parameters:
     Description: CIDR for the VPC
     Type: String
     Default: 192.168.0.0/16
+
+  PublicSubnetCIDR:
+    Description: CIDR for the public subnet
+    Type: String
+    Default: 192.168.1.0/24
+
+  PrivateSubnetCIDR:
+    Description: CIDR for the private subnet
+    Type: String
+    Default: 192.168.2.0/24
+
 Resources:
   myVPC:
     Type: AWS::EC2::VPC
@@ -40,7 +51,7 @@ Resources:
     Type: "AWS::EC2::Subnet"
     Properties:
       
-      CidrBlock: "String"
+      CidrBlock: !Ref PublicSubnetCIDR
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -49,8 +60,10 @@ Resources:
 
   PrivateSubnet:
     Type: "AWS::EC2::Subnet"
+    
     Properties:
       
+      CidrBlock: !Ref PrivateSubnetCIDR
       MapPublicIpOnLaunch: false
       Tags:
         - Key: Name
@@ -64,12 +77,20 @@ Resources:
         - Key: Name
           Value: "${AWS::StackName}-RT"
       VpcId: !Ref myVPC
+  
   DefaultRoute:
     Type: AWS::EC2::Route
     Properties:
       RouteTableId: !Ref RouteTable
       DestinationCidrBlock: 0.0.0.0/0
       GatewayId: !Ref igwName
+  
+  PublicSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref RouteTable
+
 Outputs:
   StackVpc:
     Description: ID of the App VPC
@@ -83,8 +104,14 @@ Outputs:
     Export:
       Name: !Sub "${AWS::StackName}-IGWID"
 
-  StackSubnet:
+  StackPublicSubnet:
     Description: ID of public subnet
     Value: !Ref PublicSubnet
     Export:
       Name: !Sub "${AWS::StackName}-PublicSubnet"
+
+  StackPrivateSubnet:
+    Description: ID of private subnet 
+    Value: !Ref PrivateSubnet
+    Export:
+      Name: !Sub "${AWS::StackName}-PrivateSubnet"
