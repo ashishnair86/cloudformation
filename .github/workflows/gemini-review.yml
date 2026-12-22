@@ -26,13 +26,26 @@ jobs:
       - name: Run Gemini PR Review
         uses: google-github-actions/run-gemini-cli@v0
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          github_pr_number: ${{ github.event.pull_request.number }}
-          extensions: |
-            [
-              "https://github.com/gemini-cli-extensions/code-review"
-            ]
-          prompt: '/pr-code-review'
+          settings: |
+            {
+              "tools": {
+                "core": [
+                  "run_shell_command(gh pr diff)",
+                  "run_shell_command(gh pr view)",
+                  "run_shell_command(gh pr comment)",
+                  "read_file"
+                ]
+              }
+            }
+          prompt: |
+            Review Pull Request #${{ github.event.pull_request.number }}.
+            1. Run `gh pr diff ${{ github.event.pull_request.number }}` to inspect the changes.
+            2. Follow any guidelines in GEMINI.md if present in the repo.
+            3. Focus on bugs, security issues, and CloudFormation/IaC best practices.
+            4. Post your concise review directly on the PR using `gh pr comment ${{ github.event.pull_request.number }} --body "..."`.
