@@ -50,7 +50,7 @@ Resources:
     Type: "AWS::EC2::Subnet"
     Properties:
       
-      CidrBlock: !sub "${publicSubnetCIDR}"
+      CidrBlock: !Sub "${publicSubnetCIDR}"
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -85,6 +85,11 @@ Resources:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
       SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref RouteTable
+  PrivateSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnet
       RouteTableId: !Ref RouteTable
 Outputs:
   StackVpc:
