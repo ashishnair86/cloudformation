@@ -34,7 +34,7 @@ Resources:
       Tags:
         - Key: Name
           Value: !Sub "${EnvironmentName}-AppVPC"
-  igwName:
+  InternetGateway:
     Type: AWS::EC2::InternetGateway
     Properties:
       Tags:
@@ -44,7 +44,7 @@ Resources:
     Type: AWS::EC2::VPCGatewayAttachment
     Properties:
       VpcId: !Ref myVPC
-      InternetGatewayId: !Ref igwName
+      InternetGatewayId: !Ref InternetGateway
 
   PublicSubnet:
     Type: "AWS::EC2::Subnet"
@@ -80,7 +80,7 @@ Resources:
     Properties:
       RouteTableId: !Ref RouteTable
       DestinationCidrBlock: 0.0.0.0/0
-      GatewayId: !Ref igwName
+      GatewayId: !Ref InternetGateway
   PublicSubnetRouteTableAssociation:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
