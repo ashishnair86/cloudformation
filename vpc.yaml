@@ -77,6 +77,7 @@ Resources:
       VpcId: !Ref myVPC
   DefaultRoute:
     Type: AWS::EC2::Route
+    DependsOn: AttachGateway
     Properties:
       RouteTableId: !Ref RouteTable
       DestinationCidrBlock: 0.0.0.0/0
