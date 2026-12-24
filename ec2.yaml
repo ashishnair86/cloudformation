@@ -27,15 +27,48 @@ Resources:
          ToPort: 22
          CidrIp: "0.0.0.0/0"
      Tags:
-       -
-         Key: Name
+       - Key: Name
          Value: !Sub "${EnvironmentName}-AppSG"
      VpcId: 
        Fn::ImportValue:
          !Sub "${VpcStackName}-VPCID"
- MyEC2Instance:
+ DBSecurityGroup:
+   Type: "AWS::EC2::SecurityGroup"
+   Properties:
+     GroupDescription: "Security group for DB"
+     GroupName: !Sub "${EnvironmentName}-DBSG"
+     SecurityGroupIngress:
+       - Description: "Allow SSH"
+         FromPort: 22
+         IpProtocol: "tcp"
+         ToPort: 22
+         CidrIp: "0.0.0.0/0"
+       - Description: "Allow MariaDB"
+         FromPort: 3306
+         IpProtocol: "tcp"
+         ToPort: 3306
+         CidrIp: "0.0.0.0/0"
+     Tags:
+       - Key: Name
+         Value: !Sub "${EnvironmentName}-DBSG"
+     VpcId: 
+       Fn::ImportValue:
+         !Sub "${VpcStackName}-VPCID"
+ ec2keypair:
+   Type: "AWS::EC2::KeyPair"
+   Properties:
+     KeyFormat: ppk
+     KeyName: CF-KP 
+     KeyType: rsa
+     Tags:
+       - Key: Name
+         Value: CF-KP
+ MyAppInstance:
+    DependsOn:
+      - MyDBInstance
     Type: AWS::EC2::Instance
     Properties:
+      KeyName: !Ref ec2keypair
       ImageId: ami-03bb220679d2049ac
       InstanceType: t3.micro
       SecurityGroupIds:
@@ -43,4 +76,56 @@ Resources:
       SubnetId: 
         Fn::ImportValue:
           !Sub "${VpcStackName}-PublicSubnet" 
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: Name
+          Value: App
+      UserData: 
+        Fn::Base64: !Sub |
+          #!/bin/bash -xe
+          yum install git maven java-17-amazon-corretto-devel -y
+          git clone https://github.com/ashishnair86/spring-app.git /spring-app 
+          cd /spring-app/monolith-ec2
 
+          cat > src/main/resources/application.properties <<'EOF'
+          spring.datasource.url=jdbc:mariadb://${MyDBInstance.PrivateIp}:3306/university
+          spring.datasource.username=univuser
+          spring.datasource.password=password
+          spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
+          spring.jpa.hibernate.ddl-auto=update
+          spring.jpa.show-sql=true
+          spring.jpa.open-in-view=false
+          server.port=8080
+          EOF
+
+          mvn clean package -DskipTests
+          java -jar /spring-app/monolith-ec2/target/*.jar
+      
+
+ MyDBInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      KeyName: !Ref ec2keypair
+      ImageId: ami-03bb220679d2049ac
+      InstanceType: t3.micro
+      SecurityGroupIds:
+        - !Ref DBSecurityGroup
+      SubnetId: 
+        Fn::ImportValue:
+          !Sub "${VpcStackName}-PublicSubnet" 
+      Tags:
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: Name
+          Value: DB
+      UserData: 
+        Fn::Base64: |
+           #!/bin/bash -xe
+            yum update -y
+            yum install git  mariadb105-server -y
+            systemctl enable mariadb --now
+            mysql -e "CREATE DATABASE IF NOT EXISTS university;"
+            mysql -e "CREATE USER IF NOT EXISTS 'univuser'@'%' IDENTIFIED BY 'password';"
+            mysql -e "GRANT ALL PRIVILEGES ON university.* TO 'univuser'@'%';"
+            mysql -e "FLUSH PRIVILEGES;"
