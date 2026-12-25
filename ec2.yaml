@@ -54,6 +54,16 @@ Resources:
      VpcId: 
        Fn::ImportValue:
          !Sub "${VpcStackName}-VPCID"
+ DBPath:
+   Type: "AWS::SSM::Parameter"
+   Properties:
+     Description: "DB server URL"
+     Name: /myapp/dev/db
+     Tags:
+       Key: DBPath
+     Tier: Standard
+     Type: "String"
+     Value: !Sub "${MyDBInstance.PrivateIp}:3306/university"
  ec2keypair:
    Type: "AWS::EC2::KeyPair"
    Properties:
@@ -63,11 +73,11 @@ Resources:
      Tags:
        - Key: Name
          Value: CF-KP
- MyAppInstance:
-    DependsOn:
+     DependsOn:
       - MyDBInstance
-    Type: AWS::EC2::Instance
-    Properties:
+   MyEc2Instance:
+     Type: AWS::EC2::Instance
+     Properties:
       KeyName: !Ref ec2keypair
       ImageId: ami-03bb220679d2049ac
       InstanceType: t3.micro
@@ -86,10 +96,15 @@ Resources:
           #!/bin/bash -xe
           yum install git maven java-17-amazon-corretto-devel -y
           git clone https://github.com/ashishnair86/spring-app.git /spring-app 
+          DB_PATH=$(aws ssm get-parameter \
+          --name "/myapp/dev/db" \
+          --region us-east-1 \
+          --query "Parameter.Value" \
+          --output text)
           cd /spring-app/monolith-ec2
 
           cat > src/main/resources/application.properties <<'EOF'
-          spring.datasource.url=jdbc:mariadb://${MyDBInstance.PrivateIp}:3306/university
+          spring.datasource.url=jdbc:mariadb://${DB_PATH}
           spring.datasource.username=univuser
           spring.datasource.password=password
           spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
