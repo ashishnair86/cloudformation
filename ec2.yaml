@@ -99,8 +99,36 @@ Resources:
           server.port=8080
           EOF
 
-          mvn clean package -DskipTests
-          java -jar /spring-app/monolith-ec2/target/*.jar
+          
+          cat << 'EOF' > /etc/systemd/system/myapp
+          [Unit]
+          Description=My Spring Boot Application
+          After=syslog.target network.target
+
+          [Service]
+          User=root
+          Group=root
+
+          # Use the full path to java (find it via `which java`)
+          ExecStart=java -jar /spring-app/monolith-ec2/target/*.jar
+
+          SuccessExitStatus=143
+          Restart=always
+          RestartSec=10
+
+          StandardOutput=journal
+          StandardError=journal
+          SyslogIdentifier=myapp
+
+          [Install]
+          WantedBy=multi-user.target
+          EOF
+ 
+          mvn clean package -DskipTests 
+          systemctl daemon-reload
+          systemctl enable myapp --now
+          
+          
       
 
  MyDBInstance:
