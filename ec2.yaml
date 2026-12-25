@@ -98,9 +98,10 @@ Resources:
           spring.jpa.open-in-view=false
           server.port=8080
           EOF
-
           
-          cat << 'EOF' > /etc/systemd/system/myapp
+          echo "Created application properties file"
+          
+          cat <<'EOF' > /etc/systemd/system/myapp.service
           [Unit]
           Description=My Spring Boot Application
           After=syslog.target network.target
@@ -110,7 +111,7 @@ Resources:
           Group=root
 
           # Use the full path to java (find it via `which java`)
-          ExecStart=java -jar /spring-app/monolith-ec2/target/*.jar
+          ExecStart=/usr/bin/java -jar /spring-app/monolith-ec2/target/university-monolith-0.0.1-SNAPSHOT.jar
 
           SuccessExitStatus=143
           Restart=always
@@ -127,9 +128,6 @@ Resources:
           mvn clean package -DskipTests 
           systemctl daemon-reload
           systemctl enable myapp --now
-          
-          
-      
 
  MyDBInstance:
     Type: AWS::EC2::Instance
