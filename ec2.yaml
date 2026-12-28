@@ -32,6 +32,34 @@ Resources:
      VpcId: 
        Fn::ImportValue:
          !Sub "${VpcStackName}-VPCID"
+ AppEc2Role:
+   Type: "AWS::IAM::Role"
+   Properties:
+     AssumeRolePolicyDocument: 
+        Version: "2012-10-17"
+        Statement:
+           - Effect: Allow
+             Principal:
+                 Service: ec2.amazonaws.com
+             Action: sts:AssumeRole
+     Policies:
+       - PolicyDocument: 
+            Version: "2012-10-17"
+            Statement:
+               - Effect: Allow
+                 Action: 
+                    - ssm:GetParameter
+                 Resource: !Sub 
+                    - "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/myapp/dev/db"
+                    - {}
+ 
+         PolicyName: ReadDBParameter
+
+ AppInstanceProfile:
+   Type: "AWS::IAM::InstanceProfile"
+   Properties:
+    Roles: # Required
+       - !Ref AppEc2Role
  DBSecurityGroup:
    Type: "AWS::EC2::SecurityGroup"
    Properties:
@@ -73,11 +101,10 @@ Resources:
      Tags:
        - Key: Name
          Value: CF-KP
-     DependsOn:
-      - MyDBInstance
-   MyEc2Instance:
+ MyEc2Instance:
      Type: AWS::EC2::Instance
      Properties:
+      IamInstanceProfile: !Ref AppInstanceProfile
       KeyName: !Ref ec2keypair
       ImageId: ami-03bb220679d2049ac
       InstanceType: t3.micro
@@ -104,8 +131,8 @@ Resources:
           echo $DB_PATH
           cd /spring-app/monolith-ec2
 
-          cat > src/main/resources/application.properties <<'EOF'
-          spring.datasource.url=jdbc:mariadb://${DB_PATH}
+          cat > src/main/resources/application.properties <<EOF
+          spring.datasource.url=jdbc:mariadb://$DB_PATH
           spring.datasource.username=univuser
           spring.datasource.password=password
           spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
