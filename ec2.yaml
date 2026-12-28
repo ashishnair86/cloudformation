@@ -101,6 +101,7 @@ Resources:
           --region us-east-1 \
           --query "Parameter.Value" \
           --output text)
+          echo $DB_PATH
           cd /spring-app/monolith-ec2
 
           cat > src/main/resources/application.properties <<'EOF'
