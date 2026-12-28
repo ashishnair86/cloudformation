@@ -52,14 +52,32 @@ Resources:
                  Resource: !Sub 
                     - "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/myapp/dev/db"
                     - {}
- 
          PolicyName: ReadDBParameter
+       - PolicyDocument: 
+            Version: "2012-10-17" 
+            Statement:
+               - Effect: Allow
+                 Action: secretsmanager:GetSecretValue
+                 Resource: !Ref DBSecrets
+         PolicyName: ReadDBCreds
 
  AppInstanceProfile:
    Type: "AWS::IAM::InstanceProfile"
    Properties:
     Roles: # Required
        - !Ref AppEc2Role
+ 
+ DBSecrets:
+   Type: "AWS::SecretsManager::Secret"
+   Properties:
+     Description: "Credentials for MyApp DB"
+     GenerateSecretString:
+       GenerateStringKey: password
+       SecretStringTemplate: '{"username": "univuser"}'
+     Name: /myapp/dev/db/credentials
+     Tags:
+         - Key: Environment
+           Value: Dev
  DBSecurityGroup:
    Type: "AWS::EC2::SecurityGroup"
    Properties:
@@ -121,7 +139,7 @@ Resources:
       UserData: 
         Fn::Base64: !Sub |
           #!/bin/bash -xe
-          yum install git maven java-17-amazon-corretto-devel -y
+          yum install git maven java-17-amazon-corretto-devel jq -y
           git clone https://github.com/ashishnair86/spring-app.git /spring-app 
           DB_PATH=$(aws ssm get-parameter \
           --name "/myapp/dev/db" \
@@ -129,12 +147,19 @@ Resources:
           --query "Parameter.Value" \
           --output text)
           echo $DB_PATH
+          SECRET_JSON=$(aws secretsmanager get-secret-value \
+            --secret-id "${DBSecrets}" \
+            --region "us-east-1" \
+            --query SecretString \
+            --output text)
+          export DB_USER=$(echo "$SECRET_JSON" | jq -r '.username')
+          export DB_PASS=$(echo "$SECRET_JSON" | jq -r '.password')
           cd /spring-app/monolith-ec2
 
           cat > src/main/resources/application.properties <<EOF
           spring.datasource.url=jdbc:mariadb://$DB_PATH
-          spring.datasource.username=univuser
-          spring.datasource.password=password
+          spring.datasource.username=$DB_USER
+          spring.datasource.password=$DB_PASS
           spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
           spring.jpa.hibernate.ddl-auto=update
           spring.jpa.show-sql=true
@@ -175,6 +200,7 @@ Resources:
  MyDBInstance:
     Type: AWS::EC2::Instance
     Properties:
+      IamInstanceProfile: !Ref AppInstanceProfile
       KeyName: !Ref ec2keypair
       ImageId: ami-03bb220679d2049ac
       InstanceType: t3.micro
@@ -189,12 +215,19 @@ Resources:
         - Key: Name
           Value: DB
       UserData: 
-        Fn::Base64: |
+        Fn::Base64: !Sub  |
            #!/bin/bash -xe
             yum update -y
-            yum install git  mariadb105-server -y
+            yum install git  mariadb105-server jq -y
             systemctl enable mariadb --now
+            SECRET_JSON=$(aws secretsmanager get-secret-value \
+            --secret-id "${DBSecrets}" \
+            --region "us-east-1" \
+            --query SecretString \
+            --output text)
+            DB_USER=$(echo "$SECRET_JSON" | jq -r '.username')
+            DB_PASS=$(echo "$SECRET_JSON" | jq -r '.password')
             mysql -e "CREATE DATABASE IF NOT EXISTS university;"
-            mysql -e "CREATE USER IF NOT EXISTS 'univuser'@'%' IDENTIFIED BY 'password';"
-            mysql -e "GRANT ALL PRIVILEGES ON university.* TO 'univuser'@'%';"
+            mysql -e "CREATE USER IF NOT EXISTS '$DB_USER'@'%' IDENTIFIED BY '$DB_PASS';"
+            mysql -e "GRANT ALL PRIVILEGES ON university.* TO '$DB_USER'@'%';"
             mysql -e "FLUSH PRIVILEGES;"
