@@ -1,0 +1,28 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Parent Stack"
+
+Parameters:
+  EnvironmentName: 
+    Description: Environment prefix for a resource
+    Type: String
+    Default: Dev
+    AllowedValues:
+      - Dev
+      - Prod
+ 
+Resources:
+  ec2keypair:
+   Type: "AWS::EC2::KeyPair"
+   Properties:
+     KeyFormat: ppk
+     KeyName: CF-KP 
+     KeyType: rsa
+     Tags:
+       - Key: Name
+         Value: CF-KP
+  VPCStack:
+      Type: "AWS::CloudFormation::Stack"
+      Properties:
+        TemplateURL: 
+        Parameters:
+           EnvironmentName: !Ref EnvironmentName
