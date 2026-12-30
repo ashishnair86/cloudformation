@@ -208,7 +208,7 @@ Resources:
         - !Ref DBSecurityGroup
       SubnetId: 
         Fn::ImportValue:
-          !Sub "${VpcStackName}-PublicSubnet" 
+          !Sub "${VpcStackName}-PrivateSubnet"
       Tags:
         - Key: Environment
           Value: !Ref EnvironmentName
@@ -231,3 +231,5 @@ Resources:
             mysql -e "CREATE USER IF NOT EXISTS '$DB_USER'@'%' IDENTIFIED BY '$DB_PASS';"
             mysql -e "GRANT ALL PRIVILEGES ON university.* TO '$DB_USER'@'%';"
             mysql -e "FLUSH PRIVILEGES;"
+
+ 
