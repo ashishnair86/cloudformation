@@ -100,26 +100,7 @@ Resources:
     Properties:
       SubnetId: !Ref PrivateSubnet
       RouteTableId: !Ref PrivateRouteTable
-  NatGatewayEIP:
-   Type: "AWS::EC2::EIP"
-   DependsOn:
-     - AttachGateway
-   Properties:
-     Domain: vpc
-    
-  NatGateway:
-   Type: "AWS::EC2::NatGateway"
-   Properties:
-     ConnectivityType: public
-     AllocationId: !GetAtt NatGatewayEIP.AllocationId
-     SubnetId: !Ref PublicSubnet
 
-  PrivateNatRoute:
-   Type: "AWS::EC2::Route"
-   Properties:
-     RouteTableId: !Ref PrivateRouteTable
-     DestinationCidrBlock: 0.0.0.0/0
-     NatGatewayId: !Ref NatGateway
 Outputs:
   StackVpc:
     Description: ID of the App VPC
