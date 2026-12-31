@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Ec2 template"
+
+Parameters:
+  EnvironmentName: 
+    Description: Environment prefix for a resource
+    Type: String
+    Default: Dev
+    AllowedValues:
+      - Dev
+      - Prod
+  
+  VpcStackName:
+    Description: Name of the VPC CloudFormation stack
+    Type: String
+    Default: Dev
+
+Resources:
+  EndPointSG:
+    Type: "AWS::EC2::SecurityGroup"
+    Properties:
+      GroupDescription: "Security group for Endpoint Interface"
+      GroupName: !Sub "${EnvironmentName}-AppSG"
+      SecurityGroupIngress:
+        - Description: "Allow HTTPS"
+          FromPort: 443
+          IpProtocol: "tcp"
+          ToPort: 443
+          CidrIp: 
+            Fn::ImportValue:
+              !Sub "{EnvironmentName}-DBSG"
+  
+  SecretEP:
+    Type: "AWS::EC2::VPCEndpoint"
+    Properties:
+      ServiceName: !Sub "com.amazonaws.${AWS::Region}.secretsmanager"
+      VpcId: 
+        Fn::ImportValue:
+          !Sub "${VpcStackName}-VPCID"
+      VpcEndpointType: Interface
+      SubnetIds:
+        - Fn::ImportValue:
+            !Sub "${VpcStackName}-PrivateSubnetID"
+      SecurityGroupIds:
+        - !Ref EndPointSG

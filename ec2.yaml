@@ -232,4 +232,10 @@ Resources:
             mysql -e "GRANT ALL PRIVILEGES ON university.* TO '$DB_USER'@'%';"
             mysql -e "FLUSH PRIVILEGES;"
 
+Outputs:
+   StackDBSecurityGroup:
+     Description: "DB Security Group"
+     Value: !Ref DBSecurityGroup
+     Export:
+       Name: !Sub "${EnvironmentName}-DBSG"
  
